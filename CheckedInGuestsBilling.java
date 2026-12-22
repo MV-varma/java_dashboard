@@ -7,20 +7,19 @@ import java.util.List;
 
 public class CheckedInGuestsBilling extends JFrame {
 
-    private JPanel guestListContainer;
-    private final Runnable dataListener = this::refreshBillingList;
+    private final JPanel guestListContainer;
+    private final Runnable dataListener = () -> SwingUtilities.invokeLater(this::refreshBillingList);
 
     public CheckedInGuestsBilling() {
         setTitle("Checked-In Guests & Billing");
         setSize(860, 330);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setLocationRelativeTo(null); // Center on screen
+        setLocationRelativeTo(null);
 
         Color headerBlue = new Color(20, 70, 180);
         Color buttonBlue = new Color(25, 85, 200);
         Color borderGray = new Color(210, 215, 225);
 
-        // Main outer container
         JPanel mainPanel = new JPanel(new BorderLayout());
         mainPanel.setBackground(Color.WHITE);
         mainPanel.setBorder(new EmptyBorder(10, 12, 16, 12));
@@ -91,39 +90,19 @@ public class CheckedInGuestsBilling extends JFrame {
         rightPanel.setLayout(new BoxLayout(rightPanel, BoxLayout.Y_AXIS));
         rightPanel.setBackground(Color.WHITE);
 
-        JButton reportButton = new JButton("View Report", createBarChartIcon());
-        reportButton.setBackground(buttonBlue);
-        reportButton.setForeground(Color.WHITE);
-        reportButton.setFont(new Font("SansSerif", Font.BOLD, 13));
-        reportButton.setIconTextGap(8);
-        reportButton.setFocusPainted(false);
-        reportButton.setBorderPainted(false);
-        reportButton.setOpaque(true);
-        reportButton.setPreferredSize(new Dimension(150, 42));
-        reportButton.setMaximumSize(new Dimension(150, 42));
-        reportButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        JButton reportButton = createActionButton(
+                "View Report", createBarChartIcon(), buttonBlue, Color.WHITE, 13, 42
+        );
         reportButton.addActionListener(e -> showBillingReport());
 
-        JButton checkOutButton = new JButton("Check-Out Guest");
-        checkOutButton.setBackground(new Color(0, 140, 110));
-        checkOutButton.setForeground(Color.WHITE);
-        checkOutButton.setFont(new Font("SansSerif", Font.BOLD, 13));
-        checkOutButton.setFocusPainted(false);
-        checkOutButton.setBorderPainted(false);
-        checkOutButton.setOpaque(true);
-        checkOutButton.setPreferredSize(new Dimension(150, 38));
-        checkOutButton.setMaximumSize(new Dimension(150, 38));
-        checkOutButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        JButton checkOutButton = createActionButton(
+                "Check-Out Guest", null, new Color(0, 140, 110), Color.WHITE, 13, 38
+        );
         checkOutButton.addActionListener(e -> handleCheckOut());
 
-        JButton newBookingButton = new JButton("New Booking");
-        newBookingButton.setBackground(new Color(235, 240, 250));
-        newBookingButton.setForeground(headerBlue);
-        newBookingButton.setFont(new Font("SansSerif", Font.BOLD, 12));
-        newBookingButton.setFocusPainted(false);
-        newBookingButton.setPreferredSize(new Dimension(150, 34));
-        newBookingButton.setMaximumSize(new Dimension(150, 34));
-        newBookingButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        JButton newBookingButton = createActionButton(
+                "New Booking", null, new Color(235, 240, 250), headerBlue, 12, 34
+        );
         newBookingButton.addActionListener(e -> HotelNavigator.openStaySchedule());
 
         rightPanel.add(Box.createVerticalGlue());
@@ -149,6 +128,23 @@ public class CheckedInGuestsBilling extends JFrame {
 
         refreshBillingList();
         setVisible(true);
+    }
+
+    private static JButton createActionButton(String text, Icon icon, Color bg, Color fg, int fontSize, int height) {
+        JButton btn = icon != null ? new JButton(text, icon) : new JButton(text);
+        btn.setBackground(bg);
+        btn.setForeground(fg);
+        btn.setFont(new Font("SansSerif", Font.BOLD, fontSize));
+        if (icon != null) {
+            btn.setIconTextGap(8);
+        }
+        btn.setFocusPainted(false);
+        btn.setBorderPainted(false);
+        btn.setOpaque(true);
+        btn.setPreferredSize(new Dimension(150, height));
+        btn.setMaximumSize(new Dimension(150, height));
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        return btn;
     }
 
     public void refreshBillingList() {
@@ -187,10 +183,12 @@ public class CheckedInGuestsBilling extends JFrame {
 
     private void showBillingReport() {
         List<HotelData.Booking> active = HotelData.getActiveBookings();
+        int completedCheckOuts = HotelData.getCheckOutsCount();
+
         if (active.isEmpty()) {
             JOptionPane.showMessageDialog(
                     this,
-                    "Active Guests: 0\nTotal Check-Outs Completed: " + HotelData.getCheckOutsCount(),
+                    "Active Guests: 0\nTotal Check-Outs Completed: " + completedCheckOuts,
                     "Guest Billing Report",
                     JOptionPane.INFORMATION_MESSAGE
             );
@@ -213,7 +211,7 @@ public class CheckedInGuestsBilling extends JFrame {
         JOptionPane.showMessageDialog(
                 this,
                 "Active Guests: " + active.size() + "\n"
-                        + "Completed Check-Outs: " + HotelData.getCheckOutsCount() + "\n\n"
+                        + "Completed Check-Outs: " + completedCheckOuts + "\n\n"
                         + details
                         + "\nTotal Active Billing: \u20B9 " + HotelData.formatRupees(totalAmount) + "\n"
                         + "Pending Folio Highlight: " + highest.getGuestName()
@@ -255,20 +253,29 @@ public class CheckedInGuestsBilling extends JFrame {
         for (int i = 0; i < choices.length; i++) {
             if (choices[i].equals(selected)) {
                 HotelData.Booking target = active.get(i);
-                HotelData.checkOutBooking(target.getGuestName(), target.getRoomNo());
-                JOptionPane.showMessageDialog(
-                        this,
-                        target.getGuestName() + " checked out of " + target.getRoomNo()
-                                + ".\nFolio Settled: \u20B9 " + HotelData.formatRupees(target.getTotalBill()),
-                        "Check-Out Completed",
-                        JOptionPane.INFORMATION_MESSAGE
-                );
+                boolean ok = HotelData.checkOutBooking(target.getGuestName(), target.getRoomNo());
+                if (ok) {
+                    JOptionPane.showMessageDialog(
+                            this,
+                            target.getGuestName() + " checked out of " + target.getRoomNo()
+                                    + ".\nFolio Settled: \u20B9 " + HotelData.formatRupees(target.getTotalBill()),
+                            "Check-Out Completed",
+                            JOptionPane.INFORMATION_MESSAGE
+                    );
+                } else {
+                    JOptionPane.showMessageDialog(
+                            this,
+                            "Could not complete check-out for " + target.getGuestName()
+                                    + " (" + target.getRoomNo() + ").",
+                            "Check-Out Failed",
+                            JOptionPane.ERROR_MESSAGE
+                    );
+                }
                 break;
             }
         }
     }
 
-    // Simple custom panel that draws the orange 5-point star
     private static class StarPanel extends JPanel {
         StarPanel() {
             setBackground(Color.WHITE);
@@ -279,30 +286,33 @@ public class CheckedInGuestsBilling extends JFrame {
         @Override
         protected void paintComponent(Graphics g) {
             super.paintComponent(g);
-            Graphics2D g2 = (Graphics2D) g;
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            Graphics2D g2 = (Graphics2D) g.create();
+            try {
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-            int cx = 43, cy = 40;
-            int outerRadius = 34;
-            int innerRadius = 14;
-            int[] xPoints = new int[10];
-            int[] yPoints = new int[10];
+                int cx = 43, cy = 40;
+                int outerRadius = 34;
+                int innerRadius = 14;
+                int[] xPoints = new int[10];
+                int[] yPoints = new int[10];
 
-            for (int i = 0; i < 10; i++) {
-                double angle = Math.toRadians(-90 + i * 36);
-                int r = (i % 2 == 0) ? outerRadius : innerRadius;
-                xPoints[i] = (int) Math.round(cx + r * Math.cos(angle));
-                yPoints[i] = (int) Math.round(cy + r * Math.sin(angle));
+                for (int i = 0; i < 10; i++) {
+                    double angle = Math.toRadians(-90 + i * 36);
+                    int r = (i % 2 == 0) ? outerRadius : innerRadius;
+                    xPoints[i] = (int) Math.round(cx + r * Math.cos(angle));
+                    yPoints[i] = (int) Math.round(cy + r * Math.sin(angle));
+                }
+
+                g2.setColor(new Color(245, 166, 35));
+                g2.fillPolygon(xPoints, yPoints, 10);
+                g2.setColor(new Color(200, 120, 0));
+                g2.drawPolygon(xPoints, yPoints, 10);
+            } finally {
+                g2.dispose();
             }
-
-            g2.setColor(new Color(245, 166, 35)); // Orange fill
-            g2.fillPolygon(xPoints, yPoints, 10);
-            g2.setColor(new Color(200, 120, 0));  // Darker outline
-            g2.drawPolygon(xPoints, yPoints, 10);
         }
     }
 
-    // Tiny bar chart icon for the "View Report" button
     private static Icon createBarChartIcon() {
         return new Icon() {
             public int getIconWidth() { return 15; }
@@ -311,11 +321,11 @@ public class CheckedInGuestsBilling extends JFrame {
             public void paintIcon(Component c, Graphics g, int x, int y) {
                 g.setColor(Color.WHITE);
                 g.fillRect(x, y, 15, 14);
-                g.setColor(new Color(220, 60, 50));   // Red bar
+                g.setColor(new Color(220, 60, 50));
                 g.fillRect(x + 2, y + 6, 3, 6);
-                g.setColor(new Color(40, 165, 80));   // Green bar
+                g.setColor(new Color(40, 165, 80));
                 g.fillRect(x + 6, y + 3, 3, 9);
-                g.setColor(new Color(30, 100, 210));  // Blue bar
+                g.setColor(new Color(30, 100, 210));
                 g.fillRect(x + 10, y + 5, 3, 7);
             }
         };

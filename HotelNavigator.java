@@ -65,20 +65,48 @@ public final class HotelNavigator {
         }
     }
 
+    public static void closeChildFrames() {
+        Runnable closeChildren = () -> {
+            disposeIfAlive(roomEntryFrame);
+            disposeIfAlive(guestRegFrame);
+            disposeIfAlive(stayScheduleFrame);
+            disposeIfAlive(billingFrame);
+
+            roomEntryFrame = null;
+            guestRegFrame = null;
+            stayScheduleFrame = null;
+            billingFrame = null;
+        };
+
+        if (SwingUtilities.isEventDispatchThread()) {
+            closeChildren.run();
+        } else {
+            SwingUtilities.invokeLater(closeChildren);
+        }
+    }
+
     public static void logoutToLogin() {
-        disposeIfAlive(roomEntryFrame);
-        disposeIfAlive(guestRegFrame);
-        disposeIfAlive(stayScheduleFrame);
-        disposeIfAlive(billingFrame);
-        disposeIfAlive(dashboardFrame);
+        Runnable closeAndLaunch = () -> {
+            disposeIfAlive(roomEntryFrame);
+            disposeIfAlive(guestRegFrame);
+            disposeIfAlive(stayScheduleFrame);
+            disposeIfAlive(billingFrame);
+            disposeIfAlive(dashboardFrame);
 
-        roomEntryFrame = null;
-        guestRegFrame = null;
-        stayScheduleFrame = null;
-        billingFrame = null;
-        dashboardFrame = null;
+            roomEntryFrame = null;
+            guestRegFrame = null;
+            stayScheduleFrame = null;
+            billingFrame = null;
+            dashboardFrame = null;
 
-        new Login();
+            new Login();
+        };
+
+        if (SwingUtilities.isEventDispatchThread()) {
+            closeAndLaunch.run();
+        } else {
+            SwingUtilities.invokeLater(closeAndLaunch);
+        }
     }
 
     private static boolean isAlive(JFrame frame) {

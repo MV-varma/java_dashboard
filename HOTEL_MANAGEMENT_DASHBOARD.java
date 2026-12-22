@@ -4,54 +4,58 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.util.List;
 
 public class HOTEL_MANAGEMENT_DASHBOARD extends JFrame {
 
-    private JLabel totalRoomsValue;
-    private JLabel availableValue;
-    private JLabel occupiedValue;
-    private JLabel checkOutsValue;
+    private static final Color ACTIVE_NAV_BG = new Color(220, 235, 255);
 
-    private JButton dashboardBtn;
-    private JButton bookingsBtn;
+    private final JLabel totalRoomsValue;
+    private final JLabel availableValue;
+    private final JLabel occupiedValue;
+    private final JLabel checkOutsValue;
 
-    private CardLayout contentCardLayout;
-    private JPanel contentPanel;
+    private final JButton dashboardBtn;
+    private final JButton bookingsBtn;
+
+    private final CardLayout contentCardLayout;
+    private final JPanel contentPanel;
 
     private DefaultTableModel roomsTableModel;
     private DefaultTableModel bookingsTableModel;
     private JTable bookingsTable;
 
-    private final Runnable dataListener = this::refreshDashboard;
+    private volatile boolean refreshing;
+    private final Runnable dataListener = () -> SwingUtilities.invokeLater(this::refreshDashboard);
 
     public HOTEL_MANAGEMENT_DASHBOARD() {
         setTitle("Hotel Dashboard");
         setSize(1020, 610);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setResizable(false);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLayout(null);
         getContentPane().setBackground(Color.WHITE);
 
         JLabel header = new JLabel("  Hotel Management System");
-        header.setBounds(10, 10, 980, 45);
+        header.setBounds(10, 10, 984, 45);
         header.setOpaque(true);
-        header.setBackground(Color.BLUE);
+        header.setBackground(new Color(24, 78, 161));
         header.setForeground(Color.WHITE);
         header.setFont(new Font("Arial", Font.BOLD, 22));
         add(header);
 
-        JPanel sidebar = new JPanel();
-        sidebar.setBounds(10, 65, 200, 430);
+        JPanel sidebar = new JPanel(new GridLayout(7, 1, 5, 10));
+        sidebar.setBounds(10, 65, 200, 495);
         sidebar.setBackground(Color.WHITE);
-        sidebar.setLayout(new GridLayout(7, 1, 5, 10));
         add(sidebar);
 
-        dashboardBtn = new JButton("Dashboard");
-        JButton rooms = new JButton("Rooms");
-        JButton guests = new JButton("Guests");
-        bookingsBtn = new JButton("Bookings");
-        JButton schedule = new JButton("Stay Schedule");
-        JButton invoices = new JButton("Invoices");
-        JButton logout = new JButton("Logout");
+        dashboardBtn = createNavButton("Dashboard");
+        JButton rooms = createNavButton("Rooms");
+        JButton guests = createNavButton("Guests");
+        bookingsBtn = createNavButton("Bookings");
+        JButton schedule = createNavButton("Stay Schedule");
+        JButton invoices = createNavButton("Invoices");
+        JButton logout = createNavButton("Logout");
 
         sidebar.add(dashboardBtn);
         sidebar.add(rooms);
@@ -67,28 +71,26 @@ public class HOTEL_MANAGEMENT_DASHBOARD extends JFrame {
                         + "and folio billing</small></center></html>",
                 JLabel.CENTER
         );
-        banner.setBounds(225, 65, 765, 120);
+        banner.setBounds(225, 65, 769, 120);
         banner.setOpaque(true);
-        banner.setBackground(Color.LIGHT_GRAY);
+        banner.setBackground(new Color(235, 238, 244));
         banner.setFont(new Font("Arial", Font.BOLD, 25));
         add(banner);
 
         totalRoomsValue = addCard("Total Rooms", "0", new Color(190, 220, 255), 225);
-        availableValue = addCard("Available", "0", new Color(185, 245, 205), 422);
-        occupiedValue = addCard("Occupied", "0", new Color(255, 220, 180), 619);
-        checkOutsValue = addCard("Check-Outs", "0", new Color(230, 210, 250), 816);
+        availableValue = addCard("Available", "0", new Color(185, 245, 205), 423);
+        occupiedValue = addCard("Occupied", "0", new Color(255, 220, 180), 621);
+        checkOutsValue = addCard("Check-Outs", "0", new Color(230, 210, 250), 819);
 
-        // Bottom live panel switching between Room Overview (Dashboard) and Bookings
         contentCardLayout = new CardLayout();
         contentPanel = new JPanel(contentCardLayout);
-        contentPanel.setBounds(225, 325, 765, 235);
+        contentPanel.setBounds(225, 325, 769, 235);
         contentPanel.setBackground(Color.WHITE);
         contentPanel.setBorder(new LineBorder(new Color(220, 225, 235), 1));
         contentPanel.add(createOverviewPanel(), "OVERVIEW");
         contentPanel.add(createBookingsPanel(), "BOOKINGS");
         add(contentPanel);
 
-        // Wire sidebar navigation
         dashboardBtn.addActionListener(e -> showOverviewTab());
         rooms.addActionListener(e -> HotelNavigator.openRooms());
         guests.addActionListener(e -> HotelNavigator.openGuests());
@@ -103,6 +105,7 @@ public class HOTEL_MANAGEMENT_DASHBOARD extends JFrame {
             @Override
             public void windowClosed(WindowEvent e) {
                 HotelData.removeListener(dataListener);
+                HotelNavigator.closeChildFrames();
             }
         });
 
@@ -112,10 +115,18 @@ public class HOTEL_MANAGEMENT_DASHBOARD extends JFrame {
         setVisible(true);
     }
 
+    private JButton createNavButton(String text) {
+        JButton btn = new JButton(text);
+        btn.setFocusPainted(false);
+        btn.setOpaque(true);
+        return btn;
+    }
+
     private JLabel addCard(String title, String value, Color color, int x) {
         JPanel card = new JPanel(new GridLayout(2, 1));
-        card.setBounds(x, 200, 174, 110);
+        card.setBounds(x, 200, 175, 110);
         card.setBackground(color);
+        card.setBorder(new LineBorder(color.darker(), 1));
 
         JLabel heading = new JLabel(title, JLabel.CENTER);
         heading.setFont(new Font("Arial", Font.BOLD, 15));
@@ -214,14 +225,14 @@ public class HOTEL_MANAGEMENT_DASHBOARD extends JFrame {
 
     private void showOverviewTab() {
         contentCardLayout.show(contentPanel, "OVERVIEW");
-        dashboardBtn.setBackground(new Color(220, 235, 255));
-        bookingsBtn.setBackground(null);
+        dashboardBtn.setBackground(ACTIVE_NAV_BG);
+        bookingsBtn.setBackground(UIManager.getColor("Button.background"));
     }
 
     private void showBookingsTab() {
         contentCardLayout.show(contentPanel, "BOOKINGS");
-        bookingsBtn.setBackground(new Color(220, 235, 255));
-        dashboardBtn.setBackground(null);
+        bookingsBtn.setBackground(ACTIVE_NAV_BG);
+        dashboardBtn.setBackground(UIManager.getColor("Button.background"));
     }
 
     private void checkOutSelectedRow() {
@@ -232,9 +243,9 @@ public class HOTEL_MANAGEMENT_DASHBOARD extends JFrame {
                     "No Selection", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        String guestName = (String) bookingsTableModel.getValueAt(row, 0);
-        String roomNo = (String) bookingsTableModel.getValueAt(row, 1);
-        String status = (String) bookingsTableModel.getValueAt(row, 7);
+        String guestName = String.valueOf(bookingsTableModel.getValueAt(row, 0));
+        String roomNo = String.valueOf(bookingsTableModel.getValueAt(row, 1));
+        String status = String.valueOf(bookingsTableModel.getValueAt(row, 7));
 
         if (!"Checked-In".equalsIgnoreCase(status)) {
             JOptionPane.showMessageDialog(this,
@@ -247,6 +258,10 @@ public class HOTEL_MANAGEMENT_DASHBOARD extends JFrame {
             JOptionPane.showMessageDialog(this,
                     guestName + " checked out from " + roomNo + ". Room is now Available.",
                     "Check-Out Completed", JOptionPane.INFORMATION_MESSAGE);
+        } else {
+            JOptionPane.showMessageDialog(this,
+                    "Could not complete check-out for " + guestName + " (Room " + roomNo + ").",
+                    "Check-Out Failed", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -262,38 +277,76 @@ public class HOTEL_MANAGEMENT_DASHBOARD extends JFrame {
         }
     }
 
+    private record DashboardSnapshot(
+            int totalRooms,
+            int availableRooms,
+            int occupiedRooms,
+            int checkOutsCount,
+            List<HotelData.Room> rooms,
+            List<HotelData.Booking> bookings
+    ) {}
+
     public void refreshDashboard() {
-        totalRoomsValue.setText(String.valueOf(HotelData.getTotalRooms()));
-        availableValue.setText(String.valueOf(HotelData.getAvailableRooms()));
-        occupiedValue.setText(String.valueOf(HotelData.getOccupiedRooms()));
-        checkOutsValue.setText(String.valueOf(HotelData.getCheckOutsCount()));
-
-        roomsTableModel.setRowCount(0);
-        for (HotelData.Room r : HotelData.getRooms()) {
-            roomsTableModel.addRow(new Object[]{
-                    r.getRoomNo(),
-                    r.getRoomType(),
-                    r.getFloor(),
-                    r.getCapacity(),
-                    HotelData.formatRupees(r.getTariff()),
-                    r.getAmenities(),
-                    r.getStatus()
-            });
+        if (refreshing) {
+            return;
         }
+        refreshing = true;
 
-        bookingsTableModel.setRowCount(0);
-        for (HotelData.Booking b : HotelData.getBookings()) {
-            bookingsTableModel.addRow(new Object[]{
-                    b.getGuestName(),
-                    b.getRoomNo(),
-                    b.getRoomType(),
-                    b.getCheckIn(),
-                    b.getCheckOut(),
-                    b.getNights(),
-                    HotelData.formatRupees(b.getTotalBill()),
-                    b.getStatus()
-            });
-        }
+        new SwingWorker<DashboardSnapshot, Void>() {
+            @Override
+            protected DashboardSnapshot doInBackground() {
+                return new DashboardSnapshot(
+                        HotelData.getTotalRooms(),
+                        HotelData.getAvailableRooms(),
+                        HotelData.getOccupiedRooms(),
+                        HotelData.getCheckOutsCount(),
+                        HotelData.getRooms(),
+                        HotelData.getBookings()
+                );
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    DashboardSnapshot snap = get();
+                    totalRoomsValue.setText(String.valueOf(snap.totalRooms()));
+                    availableValue.setText(String.valueOf(snap.availableRooms()));
+                    occupiedValue.setText(String.valueOf(snap.occupiedRooms()));
+                    checkOutsValue.setText(String.valueOf(snap.checkOutsCount()));
+
+                    roomsTableModel.setRowCount(0);
+                    for (HotelData.Room r : snap.rooms()) {
+                        roomsTableModel.addRow(new Object[]{
+                                r.getRoomNo(),
+                                r.getRoomType(),
+                                r.getFloor(),
+                                r.getCapacity(),
+                                HotelData.formatRupees(r.getTariff()),
+                                r.getAmenities(),
+                                r.getStatus()
+                        });
+                    }
+
+                    bookingsTableModel.setRowCount(0);
+                    for (HotelData.Booking b : snap.bookings()) {
+                        bookingsTableModel.addRow(new Object[]{
+                                b.getGuestName(),
+                                b.getRoomNo(),
+                                b.getRoomType(),
+                                b.getCheckIn(),
+                                b.getCheckOut(),
+                                b.getNights(),
+                                HotelData.formatRupees(b.getTotalBill()),
+                                b.getStatus()
+                        });
+                    }
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                } finally {
+                    refreshing = false;
+                }
+            }
+        }.execute();
     }
 
     public static void main(String[] cp) {

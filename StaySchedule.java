@@ -2,23 +2,26 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 
 public class StaySchedule extends JFrame {
 
-    private JComboBox<String> guest;
-    private JComboBox<String> room;
-    private JTextField in;
-    private JTextField out;
-    private JTextField rno;
+    private static final DateTimeFormatter UI_DATE_FMT = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+
+    private final JComboBox<String> guest;
+    private final JComboBox<String> room;
+    private final JTextField in;
+    private final JTextField out;
+    private final JTextField rno;
     private boolean updatingOptions = false;
-    private final Runnable dataListener = () -> refreshOptions(null);
+    private final Runnable dataListener = () -> SwingUtilities.invokeLater(() -> refreshOptions(null));
 
     public StaySchedule() {
         this(null);
     }
 
     public StaySchedule(String preselectedGuest) {
-
         setTitle("Stay Schedule");
         setSize(500, 365);
         setLayout(null);
@@ -55,11 +58,13 @@ public class StaySchedule extends JFrame {
         room.setBounds(140, 85, 250, 25);
         p.add(room);
 
+        LocalDate today = LocalDate.now();
+
         JLabel l3 = new JLabel("Check-In:");
         l3.setBounds(30, 120, 100, 25);
         p.add(l3);
 
-        in = new JTextField("04-12-2026");
+        in = new JTextField(today.format(UI_DATE_FMT));
         in.setBounds(140, 120, 250, 25);
         p.add(in);
 
@@ -67,7 +72,7 @@ public class StaySchedule extends JFrame {
         l4.setBounds(30, 155, 100, 25);
         p.add(l4);
 
-        out = new JTextField("07-12-2026");
+        out = new JTextField(today.plusDays(1).format(UI_DATE_FMT));
         out.setBounds(140, 155, 250, 25);
         p.add(out);
 
@@ -79,25 +84,16 @@ public class StaySchedule extends JFrame {
         rno.setBounds(140, 190, 250, 25);
         p.add(rno);
 
-        JButton reserve = new JButton("Reserve");
+        JButton reserve = styleButton("Reserve", new Color(35, 75, 200), Color.WHITE);
         reserve.setBounds(140, 225, 110, 27);
-        reserve.setBackground(new Color(35, 75, 200));
-        reserve.setForeground(Color.WHITE);
-        reserve.setFocusPainted(false);
         p.add(reserve);
 
-        JButton reset = new JButton("Reset");
+        JButton reset = styleButton("Reset", new Color(200, 55, 55), Color.WHITE);
         reset.setBounds(270, 225, 110, 27);
-        reset.setBackground(new Color(200, 55, 55));
-        reset.setForeground(Color.WHITE);
-        reset.setFocusPainted(false);
         p.add(reset);
 
-        JButton billingBtn = new JButton("View Billing ->");
+        JButton billingBtn = styleButton("View Billing ->", new Color(20, 120, 110), Color.WHITE);
         billingBtn.setBounds(140, 260, 240, 26);
-        billingBtn.setBackground(new Color(20, 120, 110));
-        billingBtn.setForeground(Color.WHITE);
-        billingBtn.setFocusPainted(false);
         p.add(billingBtn);
 
         room.addActionListener(e -> {
@@ -111,9 +107,11 @@ public class StaySchedule extends JFrame {
         reset.addActionListener(e -> {
             if (guest.getItemCount() > 0) guest.setSelectedIndex(0);
             if (room.getItemCount() > 0) room.setSelectedIndex(0);
-            in.setText("");
-            out.setText("");
+            LocalDate now = LocalDate.now();
+            in.setText(now.format(UI_DATE_FMT));
+            out.setText(now.plusDays(1).format(UI_DATE_FMT));
             rno.setText("");
+            suggestAvailableRoom();
         });
 
         billingBtn.addActionListener(e -> HotelNavigator.openBilling());
@@ -129,6 +127,15 @@ public class StaySchedule extends JFrame {
         refreshOptions(preselectedGuest);
         suggestAvailableRoom();
         setVisible(true);
+    }
+
+    private static JButton styleButton(String text, Color bg, Color fg) {
+        JButton btn = new JButton(text);
+        btn.setBackground(bg);
+        btn.setForeground(fg);
+        btn.setFocusPainted(false);
+        btn.setOpaque(true);
+        return btn;
     }
 
     public void refreshOptions(String preselectedGuest) {

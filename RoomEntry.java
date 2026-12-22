@@ -4,21 +4,24 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
 public class RoomEntry extends JFrame {
-    JTextField roomNo, tariff, amenities;
-    JComboBox<String> roomType, floor, capacity;
-    private JLabel roomInventory;
-    private JLabel suite;
-    private final Runnable dataListener = this::refreshInventorySummary;
+    private final JTextField roomNo;
+    private final JTextField tariff;
+    private final JTextField amenities;
+    private final JComboBox<String> roomType;
+    private final JComboBox<String> floor;
+    private final JComboBox<String> capacity;
+    private final JLabel roomInventory;
+    private final JLabel suite;
+    private final Runnable dataListener = () -> SwingUtilities.invokeLater(this::refreshInventorySummary);
 
     public RoomEntry() {
         setTitle("Room Entry");
         setSize(650, 420);
-        setLocationRelativeTo(null); // Centers the window on screen
+        setLocationRelativeTo(null);
         setLayout(null);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         getContentPane().setBackground(Color.WHITE);
 
-        // HEADER
         JLabel header = new JLabel("   Room Entry Form");
         header.setBounds(10, 10, 615, 35);
         header.setOpaque(true);
@@ -27,79 +30,61 @@ public class RoomEntry extends JFrame {
         header.setFont(new Font("Arial", Font.BOLD, 18));
         add(header);
 
-        // Room Number
         JLabel roomLabel = new JLabel("Room No:");
         roomLabel.setBounds(25, 65, 120, 28);
         add(roomLabel);
 
-        roomNo = new JTextField("RM-305");
+        roomNo = new JTextField();
         roomNo.setBounds(150, 65, 250, 28);
         add(roomNo);
 
-        // Room Type
         JLabel typeLabel = new JLabel("Room Type:");
         typeLabel.setBounds(25, 105, 120, 28);
         add(typeLabel);
 
-        String[] types = {
-                "Deluxe Suite", "Executive Room",
-                "Family Suite", "Standard Room"
-        };
-        roomType = new JComboBox<>(types);
+        roomType = new JComboBox<>(HotelData.getRoomTypes().toArray(new String[0]));
         roomType.setBounds(150, 105, 250, 28);
         add(roomType);
 
-        // Floor
         JLabel floorLabel = new JLabel("Floor:");
         floorLabel.setBounds(25, 145, 120, 28);
         add(floorLabel);
 
-        String[] floors = {
-                "1st Floor", "2nd Floor",
-                "3rd Floor", "4th Floor"
-        };
+        String[] floors = {"1st Floor", "2nd Floor", "3rd Floor", "4th Floor"};
         floor = new JComboBox<>(floors);
         floor.setBounds(150, 145, 250, 28);
         add(floor);
 
-        // Capacity
         JLabel capacityLabel = new JLabel("Capacity:");
         capacityLabel.setBounds(25, 185, 120, 28);
         add(capacityLabel);
 
-        String[] capacities = {
-                "1 Guest", "2 Guests",
-                "3 Guests", "4 Guests"
-        };
+        String[] capacities = {"1 Guest", "2 Guests", "3 Guests", "4 Guests"};
         capacity = new JComboBox<>(capacities);
         capacity.setBounds(150, 185, 250, 28);
         add(capacity);
 
-        // Tariff
         JLabel tariffLabel = new JLabel("Tariff/Night:");
         tariffLabel.setBounds(25, 225, 120, 28);
         add(tariffLabel);
 
-        tariff = new JTextField("4200");
+        tariff = new JTextField();
         tariff.setBounds(150, 225, 250, 28);
         add(tariff);
 
-        // Amenities
         JLabel amenitiesLabel = new JLabel("Amenities:");
         amenitiesLabel.setBounds(25, 265, 120, 28);
         add(amenitiesLabel);
 
-        amenities = new JTextField("Wi-Fi, Balcony, AC");
+        amenities = new JTextField();
         amenities.setBounds(150, 265, 250, 28);
         add(amenities);
 
-        // Room Inventory Panel
-        JPanel inventory = new JPanel();
+        JPanel inventory = new JPanel(new GridLayout(2, 1));
         inventory.setBounds(425, 65, 190, 200);
         inventory.setBackground(new Color(230, 242, 255));
-        inventory.setLayout(new GridLayout(2, 1));
 
-        suite = new JLabel("SUITE", JLabel.CENTER);
+        suite = new JLabel("ROOM", JLabel.CENTER);
         suite.setFont(new Font("Arial", Font.BOLD, 28));
         suite.setForeground(Color.BLUE);
 
@@ -109,31 +94,31 @@ public class RoomEntry extends JFrame {
         inventory.add(roomInventory);
         add(inventory);
 
-        // + Add Button
         JButton addButton = new JButton("+ Add");
         addButton.setBounds(20, 320, 190, 35);
         addButton.setBackground(new Color(35, 95, 220));
         addButton.setForeground(Color.WHITE);
+        addButton.setFocusPainted(false);
+        addButton.setOpaque(true);
         add(addButton);
 
-        // Update Button
         JButton updateButton = new JButton("Update");
         updateButton.setBounds(225, 320, 190, 35);
         updateButton.setBackground(new Color(0, 150, 140));
         updateButton.setForeground(Color.WHITE);
+        updateButton.setFocusPainted(false);
+        updateButton.setOpaque(true);
         add(updateButton);
 
-        // Reset Button
         JButton resetButton = new JButton("Reset");
         resetButton.setBounds(430, 320, 190, 35);
         resetButton.setBackground(new Color(220, 40, 40));
         resetButton.setForeground(Color.WHITE);
+        resetButton.setFocusPainted(false);
+        resetButton.setOpaque(true);
         add(resetButton);
 
-        // Pressing Enter in Room No loads existing room details if present
         roomNo.addActionListener(e -> loadExistingRoom());
-
-        // Button Actions
         addButton.addActionListener(e -> handleAddRoom());
         updateButton.addActionListener(e -> handleUpdateRoom());
 
@@ -144,9 +129,17 @@ public class RoomEntry extends JFrame {
             roomType.setSelectedIndex(0);
             floor.setSelectedIndex(0);
             capacity.setSelectedIndex(0);
+            updateTypeBadge();
         });
 
-        roomType.addActionListener(e -> updateTypeBadge());
+        roomType.addActionListener(e -> {
+            updateTypeBadge();
+            if (tariff.getText().trim().isEmpty()) {
+                tariff.setText(String.valueOf(Math.round(
+                        HotelData.defaultTariffForType((String) roomType.getSelectedItem())
+                )));
+            }
+        });
 
         HotelData.addListener(dataListener);
         addWindowListener(new WindowAdapter() {
@@ -163,11 +156,7 @@ public class RoomEntry extends JFrame {
 
     private void updateTypeBadge() {
         String selected = (String) roomType.getSelectedItem();
-        if (selected != null && selected.contains("Suite")) {
-            suite.setText("SUITE");
-        } else {
-            suite.setText("ROOM");
-        }
+        suite.setText((selected != null && selected.contains("Suite")) ? "SUITE" : "ROOM");
     }
 
     private void refreshInventorySummary() {
@@ -179,12 +168,27 @@ public class RoomEntry extends JFrame {
     private void loadExistingRoom() {
         HotelData.Room existing = HotelData.findRoom(roomNo.getText());
         if (existing != null) {
-            roomType.setSelectedItem(existing.getRoomType());
-            floor.setSelectedItem(existing.getFloor());
-            capacity.setSelectedItem(existing.getCapacity());
+            selectOrAddItem(roomType, existing.getRoomType());
+            selectOrAddItem(floor, existing.getFloor());
+            selectOrAddItem(capacity, existing.getCapacity());
             tariff.setText(String.valueOf(Math.round(existing.getTariff())));
             amenities.setText(existing.getAmenities());
+            updateTypeBadge();
         }
+    }
+
+    private static void selectOrAddItem(JComboBox<String> combo, String value) {
+        if (value == null || value.isBlank()) {
+            return;
+        }
+        for (int i = 0; i < combo.getItemCount(); i++) {
+            if (value.equalsIgnoreCase(combo.getItemAt(i))) {
+                combo.setSelectedIndex(i);
+                return;
+            }
+        }
+        combo.addItem(value);
+        combo.setSelectedItem(value);
     }
 
     private Double parseValidTariff() {
