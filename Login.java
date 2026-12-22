@@ -106,7 +106,7 @@ public class Login extends JFrame {
 
             @Override
             protected Boolean doInBackground() {
-                String sql = "SELECT password FROM users WHERE username = ?";
+                String sql = "SELECT password_hash FROM users WHERE username = ?";
                 try (Connection conn = DatabaseConfig.getConnection();
                      PreparedStatement ps = conn.prepareStatement(sql)) {
                     ps.setString(1, user);
